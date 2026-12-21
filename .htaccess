@@ -1,0 +1,19 @@
+Options -Indexes -MultiViews
+Require local
+
+# Pass the original multipart bytes to the CampusFix API.
+php_flag enable_post_data_reading Off
+
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "same-origin"
+Header always set Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; object-src 'none'; form-action 'self'"
+
+<FilesMatch "\.(?:html|js|css)$">
+    Header set Cache-Control "no-cache"
+</FilesMatch>
+
+RewriteEngine On
+RewriteRule ^(?:index\.html)?$ public/index.html [END]
+RewriteRule ^(app\.js|styles\.css|campusfix\.svg)$ public/$1 [END]
+RewriteRule ^api/[A-Za-z0-9/-]+$ xampp.php [END]
+RewriteRule ^ - [F]

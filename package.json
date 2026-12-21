@@ -1,0 +1,12 @@
+{
+  "name": "campusfix",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/local.mjs",
+    "build": "node server/build.mjs",
+    "test": "node test/api.test.mjs"
+  }
+}
