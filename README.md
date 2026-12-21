@@ -56,7 +56,7 @@ npm run dev:cloudflare
 
 Open the local URL printed by Wrangler. The command applies the schema before starting the Worker. Its D1 and R2 data stays in `.wrangler/` and is separate from the XAMPP and standalone Node data.
 
-For the first deployment, enable R2 in your Cloudflare account and create the database and bucket. If they already exist, reuse their names and database ID.
+The Wrangler configuration targets the existing `projman` Worker. If it already has D1 or R2 resources with data, use their names and the existing D1 database ID in `wrangler.toml`. For a fresh deployment, enable R2 in your Cloudflare account and create the database and bucket.
 
 ```sh
 npx wrangler login
@@ -70,7 +70,9 @@ Add the D1 database ID printed by Wrangler as `database_id` in the existing `[[d
 npm run deploy
 ```
 
-Open the `workers.dev` URL printed by Wrangler. For a Git-connected Cloudflare Workers build, use the repository root and `npm run deploy` as the deploy command. Wrangler runs the build from `wrangler.toml`. The build API token needs permission to apply D1 migrations and deploy the Worker.
+Open the `workers.dev` URL printed by Wrangler.
+
+For automatic deploys from GitHub, open **Workers & Pages → projman → Settings → Builds** and connect the GitHub repository. If the dashboard says the project is disconnected, reauthorize the Cloudflare GitHub app for the repository and reconnect it in Builds. Use the repository root, branch `main`, and `npm run deploy` as the deploy command. Leave the build command blank because Wrangler already runs the build from `wrangler.toml`. The build API token needs permission to apply D1 migrations and deploy the Worker.
 
 The checked-in configuration enables public demo accounts for sample data. For a campus workspace, use fresh D1 and R2 resources, set `DEMO_MODE = "off"` in `wrangler.toml`, and deploy. Set the initial administrator's email and a unique password of 12–128 characters in Worker secrets.
 
