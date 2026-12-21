@@ -192,3 +192,32 @@ test('admin creates and deactivates an account, and revoked sessions stop workin
   assert.equal((await faculty.call('reports')).status, 401);
   assert.equal((await faculty.call('login', 'POST', person)).status, 401);
 });
+
+test('Worker secrets can provision only the first administrator with demo mode off', async t => {
+  const credentials = { email: 'first-admin@example.test', password: 'Initial-admin-passphrase!' };
+  const settings = {
+    CAMPUS_ADMIN_NAME: 'First Administrator',
+    CAMPUS_ADMIN_EMAIL: credentials.email,
+    CAMPUS_ADMIN_PASSWORD: credentials.password,
+  };
+  const demo = await setup(t, settings);
+  assert.equal((await demo.client().call('login', 'POST', credentials)).status, 401);
+
+  const { client, store } = await setup(t, { ...settings, DEMO_MODE: 'off' });
+  const administrator = client();
+  assert.equal((await administrator.call('login', 'POST', { ...credentials, password: 'Incorrect-password!' })).status, 401);
+  const login = await administrator.call('login', 'POST', credentials);
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).user.role, 'admin');
+  assert.equal((await administrator.call('users')).status, 200);
+
+  const secondEmail = 'second-admin@example.test';
+  const secondEnv = { ...store, ...settings, DEMO_MODE: 'off', CAMPUS_ADMIN_EMAIL: secondEmail };
+  const rejected = await handleApi(new Request(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...credentials, email: secondEmail }),
+  }), secondEnv);
+  assert.equal(rejected.status, 401);
+  assert.equal(store.DB.prepare("SELECT count(*) AS total FROM users WHERE role = 'admin'").first().total, 1);
+});

@@ -18,13 +18,15 @@ if (!assets['/index.html']) throw new Error('Missing public/index.html');
 
 const api = await readFile(join(root, 'server/api.mjs'), 'utf8');
 const staticCode = await readFile(join(root, 'server/static.mjs'), 'utf8');
+// These source modules have no imports. Their exports are for the local server,
+// while the bundled Worker must expose only its request handler.
+const workerCode = `${api}\n${staticCode}`.replace(/^export /gm, '');
 const output = join(root, 'dist');
 await mkdir(join(output, 'server'), { recursive: true });
 await mkdir(join(output, '.openai'), { recursive: true });
 await writeFile(join(output, '.openai', 'hosting.json'), await readFile(join(root, '.openai/hosting.json')));
 await writeFile(join(output, 'server', 'index.js'), `
-${api}
-${staticCode}
+${workerCode}
 const assets = ${JSON.stringify(assets)};
 export default {
   async fetch(request, env) {

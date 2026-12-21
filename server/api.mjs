@@ -159,7 +159,8 @@ async function signIn(request, db, user, previousToken) {
   return json({ user: userView(user) }, 200, { 'Set-Cookie': cookie(request, token, sessionSeconds) });
 }
 
-async function passwordLogin(request, db, previousToken) {
+async function passwordLogin(request, env, previousToken) {
+  const { DB: db, DEMO_MODE, CAMPUS_ADMIN_EMAIL, CAMPUS_ADMIN_NAME, CAMPUS_ADMIN_PASSWORD } = env;
   const data = await readJson(request);
   const email = emailAddress(data.email);
   const password = data.password;
@@ -176,7 +177,13 @@ async function passwordLogin(request, db, previousToken) {
   if (!limit.results.length || limit.results[0].attempts > 8) {
     fail(429, 'Too many sign-in attempts. Try again in 10 minutes.');
   }
-  const user = await statement(db, 'SELECT * FROM users WHERE email = ? AND active = 1', email).first();
+  const findAccount = () => statement(db, 'SELECT * FROM users WHERE email = ? AND active = 1', email).first();
+  let user = await findAccount();
+  if (!user && DEMO_MODE === 'off' && email === CAMPUS_ADMIN_EMAIL?.trim().toLowerCase() &&
+      CAMPUS_ADMIN_PASSWORD && sameHash(password, CAMPUS_ADMIN_PASSWORD)) {
+    await createInitialAdmin(db, { name: CAMPUS_ADMIN_NAME || 'Campus Administrator', email, password });
+    user = await findAccount();
+  }
   const expected = user?.password_hash || `${'0'.repeat(32)}:${'0'.repeat(64)}`;
   const candidate = await hashPassword(password, expected.split(':')[0]);
   if (!sameHash(candidate, expected) || !user?.password_hash) fail(401, 'Email or password is incorrect.');
@@ -468,7 +475,7 @@ export async function handleApi(request, env) {
       const activeUser = demoEnabled || !user?.demo ? user : null;
       return json({ user: userView(activeUser), categories, statuses, priorities, demoEnabled });
     }
-    if (path === '/api/login' && method === 'POST') return await passwordLogin(request, db, tokenHash);
+    if (path === '/api/login' && method === 'POST') return await passwordLogin(request, env, tokenHash);
     if (path === '/api/demo' && method === 'POST' && demoEnabled) {
       const { role } = await readJson(request);
       choose(role, ['reporter', 'maintenance', 'admin'], 'demo role');

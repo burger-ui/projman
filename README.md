@@ -43,6 +43,51 @@ Set your administrator email and a unique password of at least 12 characters bef
 
 Stop Apache and any standalone CampusFix server before copying or restoring the entire data folder. Keep the SQLite database and the `photos` directory together. Restart the server after restoration and verify a report, its photo, and its activity history.
 
+## Deploy to Cloudflare Workers
+
+CampusFix runs as a single Worker that serves the browser app and the API. D1 stores accounts, reports, and history. A private R2 bucket stores report photos.
+
+Use Node.js 22.19 or newer for Wrangler. Run these commands from the repository root. In Windows PowerShell, use `npm.cmd` and `npx.cmd` if script execution is disabled.
+
+```sh
+npm ci
+npm run dev:cloudflare
+```
+
+Open the local URL printed by Wrangler. The command applies the schema before starting the Worker. Its D1 and R2 data stays in `.wrangler/` and is separate from the XAMPP and standalone Node data.
+
+For the first deployment, enable R2 in your Cloudflare account and create the database and bucket. If they already exist, reuse their names and database ID.
+
+```sh
+npx wrangler login
+npx wrangler d1 create campusfix-db
+npx wrangler r2 bucket create campusfix-photos
+```
+
+Add the D1 database ID printed by Wrangler as `database_id` in the existing `[[d1_databases]]` block in `wrangler.toml`. Leave the binding names `DB` and `BUCKET` in place. Then apply the remote migrations and publish the Worker.
+
+```sh
+npm run deploy
+```
+
+Open the `workers.dev` URL printed by Wrangler. For a Git-connected Cloudflare Workers build, use the repository root and `npm run deploy` as the deploy command. Wrangler runs the build from `wrangler.toml`. The build API token needs permission to apply D1 migrations and deploy the Worker.
+
+The checked-in configuration enables public demo accounts for sample data. For a campus workspace, use fresh D1 and R2 resources, set `DEMO_MODE = "off"` in `wrangler.toml`, and deploy. Set the initial administrator's email and a unique password of 12–128 characters in Worker secrets.
+
+```sh
+npx wrangler secret put CAMPUS_ADMIN_EMAIL
+npx wrangler secret put CAMPUS_ADMIN_PASSWORD
+```
+
+Sign in at the Worker URL with those credentials to create the first administrator. Then remove the bootstrap secrets. The administrator's saved account continues to work.
+
+```sh
+npx wrangler secret delete CAMPUS_ADMIN_PASSWORD
+npx wrangler secret delete CAMPUS_ADMIN_EMAIL
+```
+
+See [Cloudflare's D1 migration guide](https://developers.cloudflare.com/d1/reference/migrations/) and [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) for the corresponding Cloudflare settings.
+
 ## Implementation and verification
 
 The A1 proposal and A2 scope define the five modules. A3 and A4 describe the project schedule and budget. A5–A8 inform validation, role checks, activity history, and the release criteria. The A7 and A8 figures describe simulated project monitoring and change decisions.

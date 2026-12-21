@@ -1,0 +1,20 @@
+name = "campusfix"
+main = "dist/server/index.js"
+compatibility_date = "2026-09-15"
+workers_dev = true
+
+[build]
+command = "node server/build.mjs"
+watch_dir = ["public", "server"]
+
+[vars]
+DEMO_MODE = "on"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "campusfix-db"
+migrations_dir = "drizzle"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "campusfix-photos"
