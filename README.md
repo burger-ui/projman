@@ -56,13 +56,14 @@ npm run dev:cloudflare
 
 Open the local URL printed by Wrangler. The command applies the schema before starting the Worker. Its D1 and R2 data stays in `.wrangler/` and is separate from the XAMPP and standalone Node data.
 
-The Wrangler configuration targets `smartcampusfacilityreport`. Enable R2 in the Cloudflare account that owns the Worker. Wrangler can reuse its existing `BUCKET` binding or provision a private R2 bucket during deployment. To use a specific existing bucket, set its `bucket_name` in the `[[r2_buckets]]` block.
+The Wrangler configuration targets `projman`. In the same Cloudflare account, go to **Storage & databases → R2 → Overview**, enable R2 if needed, and create a private bucket named `campusfix-photos`. If CampusFix photos are already in another bucket, set its name as `bucket_name` in the `[[r2_buckets]]` block.
 
-The deploy command applies migrations before uploading the Worker, so `campusfix-db` must exist first. Reuse the database if a previous build already provisioned it. For a fresh account, create it once.
+The deploy command applies migrations before uploading the Worker, so `campusfix-db` must exist first. Reuse the database if a previous build already provisioned it. To create any missing resources from the CLI, sign in and run the corresponding create command.
 
 ```sh
 npx wrangler login
 npx wrangler d1 create campusfix-db
+npx wrangler r2 bucket create campusfix-photos
 ```
 
 For an existing database with a different name, set its `database_name` and `database_id` in the `[[d1_databases]]` block. Keep the binding names `DB` and `BUCKET`. Then apply the remote migrations and publish the Worker.
@@ -73,7 +74,7 @@ npm run deploy
 
 Open the `workers.dev` URL printed by Wrangler.
 
-For automatic deploys from GitHub, open **Workers & Pages → smartcampusfacilityreport → Settings → Builds** and connect the GitHub repository. If the dashboard says the project is disconnected, reauthorize the Cloudflare GitHub app for the repository and reconnect it in Builds. Use the repository root, branch `main`, and `npm run deploy` as the production deploy command. Leave the build command blank because Wrangler already runs the build from `wrangler.toml`. The build API token needs permission to apply D1 migrations, deploy the Worker, and provision R2 storage.
+For automatic deploys from GitHub, open **Workers & Pages → projman → Settings → Builds** and connect the GitHub repository. If the dashboard says the project is disconnected, reauthorize the Cloudflare GitHub app for the repository and reconnect it in Builds. Use the repository root, branch `main`, and `npm run deploy` as the production deploy command. Leave the build command blank because Wrangler already runs the build from `wrangler.toml`. The build API token needs permission to apply D1 migrations and deploy the Worker. If the same repository is connected to another Worker, use `projman` for this production deployment and run its build after saving the settings.
 
 The checked-in configuration enables public demo accounts for sample data. For a campus workspace, use fresh D1 and R2 resources, set `DEMO_MODE = "off"` in `wrangler.toml`, and deploy. Set the initial administrator's email and a unique password of 12–128 characters in Worker secrets.
 
